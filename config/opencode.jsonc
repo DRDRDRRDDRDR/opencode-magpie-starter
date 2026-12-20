@@ -6,9 +6,12 @@
 
   "providers": {
     "magpie-remote": {
+      "name": "magpie-remote",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "https://<ROUTE_URL>/v1",
+        // <ROUTE_URL> 换成完整地址，例如 https://magpie.ccf5ucl37ayj.opentunnel.xyz
+        // 不要带结尾斜杠，不要带 /v1，模板里已经拼了 /v1
+        "baseURL": "<ROUTE_URL>/v1",
         "apiKey": "<GATEWAY_KEY>"
       },
       // 从网关的 /v1/models 自动发现模型

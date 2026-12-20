@@ -1,6 +1,6 @@
 # 03 把 DeepSeek 锁进一个路由
 
-这一节做完以后，OpenCode 只有一个模型入口 `magpie-remote`，默认模型固定是 DeepSeek，标题生成等辅助任务也走同一个入口。
+这一节做完以后，OpenCode 只有一个模型入口 `magpie-remote`，默认模型固定是 DeepSeek，会话标题这类辅助任务也走同一个入口。
 
 ## 配置文件放哪里
 
@@ -12,12 +12,14 @@ C:\Users\<你的用户名>\.config\opencode\opencode.jsonc
 
 目录不存在就自己新建 `.config\opencode` 两层文件夹。文件如果已经存在，先复制一份改名叫 `opencode.jsonc.bak` 备份。
 
+> 注意是用户目录下的 `.config\opencode`，不是 OpenCode 安装目录。
+
 ## 完整配置模板
 
 把下面内容整段复制进去，只需要改两个占位符：
 
-- `<ROUTE_URL>` 换成路由地址，不要带结尾的 `/v1`。比如 `https://<路由名>.<隧道域名>`
-- `<GATEWAY_KEY>` 换成网关密钥，形如 `sk-magpie-key-...`
+- `<ROUTE_URL>`：路由地址，**完整 URL，带 `https://`，结尾不要带斜杠，也不要带 `/v1`**。例如 `https://magpie.ccf5ucl37ayj.opentunnel.xyz`
+- `<GATEWAY_KEY>`：网关密钥，形如 `sk-magpie-key-...`
 
 ```jsonc
 {
@@ -28,9 +30,10 @@ C:\Users\<你的用户名>\.config\opencode\opencode.jsonc
 
   "providers": {
     "magpie-remote": {
+      "name": "magpie-remote",
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "https://<ROUTE_URL>/v1",
+        "baseURL": "<ROUTE_URL>/v1",
         "apiKey": "<GATEWAY_KEY>"
       },
       // 从网关的 /v1/models 自动发现模型
@@ -47,14 +50,30 @@ C:\Users\<你的用户名>\.config\opencode\opencode.jsonc
 }
 ```
 
-仓库里的 `config/opencode.jsonc` 就是这份模板，可以直接下载复制。
+仓库里的 `config/opencode.jsonc` 就是这份模板，可以直接复制。
+
+改完以后，模板里长这样（示例，地址和密钥是假的）：
+
+```jsonc
+"model": "magpie-remote/auto/deepseek-v4.1-flash",
+"providers": {
+  "magpie-remote": {
+    "package": "@opencode/ai/providers/openai-compatible",
+    "settings": {
+      "baseURL": "https://magpie.ccf5ucl37ayj.opentunnel.xyz/v1",
+      "apiKey": "sk-magpie-key-这里换成你的密钥"
+    },
+    "discovery": { "format": "openai" }
+  }
+}
+```
 
 ## 每个字段在说什么
 
 - `model`：OpenCode 启动时默认用的模型。格式是 `供应商ID/模型ID`，这里就是 `magpie-remote/auto/deepseek-v4.1-flash`。
 - `providers.magpie-remote`：声明一个叫 `magpie-remote` 的供应商。名字可以自己起，但 `model` 里的前缀要和它一致。
 - `package`：OpenCode V2 的 OpenAI 兼容适配器，固定写 `@opencode/ai/providers/openai-compatible`。
-- `settings.baseURL`：Magpie 路由的 `/v1` 地址。OpenCode 只往这一个地址发请求。
+- `settings.baseURL`：Magpie 路由的 `/v1` 地址。OpenCode 只往这一个地址发请求。模板里已经拼了 `/v1`，所以 `<ROUTE_URL>` 不要再带 `/v1`。
 - `settings.apiKey`：网关密钥。
 - `discovery`：启动时去网关的 `/v1/models` 拉模型列表。
 - `agents.title.model`：生成会话标题用的模型，也指到同一个 DeepSeek，避免默认跑到别的模型上去。
@@ -70,14 +89,16 @@ C:\Users\<你的用户名>\.config\opencode\opencode.jsonc
 如果你拿到的路由里 DeepSeek 模型名不是 `auto/deepseek-v4.1-flash`，先查网关实际列出来的名字：
 
 ```powershell
-curl.exe -s -H "Authorization: Bearer <GATEWAY_KEY>" https://<ROUTE_URL>/v1/models
+curl.exe -s -H "Authorization: Bearer <GATEWAY_KEY>" <ROUTE_URL>/v1/models
 ```
 
 从返回的 JSON 里找到 DeepSeek 那一条的 `id`，把 `model` 和 `agents.title.model` 里的模型 ID 换成它。前缀 `magpie-remote/` 保持不变。
 
+如果网关那边把密钥限制成了只能用 DeepSeek，`/v1/models` 里就只会列出 DeepSeek 的模型，挑一个填进去即可。
+
 ## 写完怎么测
 
-1. 完全退出 OpenCode Desktop，再重新打开。
+1. 完全退出 OpenCode Desktop（托盘图标也要退），再重新打开。
 2. 看模型选择器里有没有 `magpie-remote` 分组，默认是不是 DeepSeek。
 3. 新建一个会话，发一句「你好，回复一个字：通」。
 4. 能收到回复就通了。

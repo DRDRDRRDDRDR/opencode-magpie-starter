@@ -2,37 +2,53 @@
 
 ## Magpie 是什么
 
-Magpie 是一个跑在本机的模型网关，默认监听 `127.0.0.1:3425`。你在 Magpie 里添加 DeepSeek 的 API Key，或者登录其他账号，Magpie 把它们统一包装成一个 OpenAI 兼容的 `/v1` 接口。
+Magpie 是一个跑在本机的模型网关，默认监听 `127.0.0.1:3425`。
 
-OpenCode 只需要连这一个接口，就能用 Magpie 里的所有模型。这就是「把所有模型锁到一个路由里」的意思。
+你在 Magpie 里添加 DeepSeek 的 API Key，或者登录其他账号，Magpie 把它们统一包装成一个 OpenAI 兼容的 `/v1` 接口。OpenCode 只需要连这一个接口，就能用 Magpie 里的模型。
+
+这就是「把模型锁到一个路由里」的意思：**OpenCode 这边只有一个入口，入口后面是 Magpie，Magpie 里基本只放 DeepSeek。**
 
 ## 两种用法，先对号入座
 
-### 用法 A：直接用别人搭好的路由
+### 用法 A：直接用别人搭好的路由（新人最常见）
 
-这是最常见的情况。发给你这个包的人会私下给你两样东西：
+发给你这个包的人会私下给你两样东西：
 
-- 路由地址，形如 `https://<路由名>.<隧道域名>/v1`
-- 网关密钥，形如 `sk-magpie-key-...`
+- **路由地址**，形如 `https://<路由名>.<隧道域名>`，例如 `https://magpie.ccf5ucl37ayj.opentunnel.xyz`
+- **网关密钥**，形如 `sk-magpie-key-...`
 
-拿到这两样，直接跳到 `03-把DeepSeek锁进一个路由.md` 写配置。你本机不用装 Magpie，也不用装 Bun。
+拿到这两样，直接跳到 `03-把DeepSeek锁进一个路由.md` 写配置。
+
+你本机不用装 Magpie，不用装 Bun，什么都不用配。
 
 ### 用法 B：自己当主机，搭一个路由
 
-只有你想给别的机器共享模型时才需要。你需要：
+只有你想把本机的 Magpie 共享给别的电脑时才需要。你需要：
 
-- 装好 Magpie 本体并登录，或者添加 DeepSeek 的 API Key
-- 装 Bun
-- 登录 OpenTunnel，也就是 OpenCode 远程配对用的那个隧道
-- 用作者的 `magpie-remote-gateway-main.zip` 这个包
+- 装好 Magpie 本体（Release 里的 `magpie-windows-amd64.exe`），里面只放 DeepSeek 的 API Key
+- 装 Bun（跑路由脚本用）
+- 登录过 OpenTunnel，或者让脚本自动建一个身份
+- 解压 `magpie-remote-gateway-main.zip`
 
 ## 用法 B 的完整步骤
 
 ### 1. 装 Magpie
 
-到 usemagpie.ai 下载 Windows 版，或者到 GitHub 的 `yetone/magpie-releases` 下载 `magpie-windows-amd64.exe`，双击安装。
+双击 Release 里的 `magpie-windows-amd64.exe`，按提示装完。
 
-装完打开 Magpie，在「供应商」里添加 DeepSeek，粘贴 API Key，保存。确认命令行里能执行 `magpie --version`。
+装完打开 Magpie，在「供应商」里添加 DeepSeek，粘贴 API Key，保存。也可以用命令行：
+
+```powershell
+magpie provider add deepseek sk-你的DeepSeek密钥
+```
+
+确认命令行能跑：
+
+```powershell
+magpie --version
+```
+
+> 想让这个网关「基本只用 DeepSeek」，就在这里只添加 DeepSeek 一个供应商。后面第 4 步还会把网关密钥再锁一次，双保险。
 
 ### 2. 打开局域网共享
 
@@ -49,7 +65,7 @@ magpie lan
 magpie gateway-key add remote-machines
 ```
 
-屏幕上会显示一串 `sk-magpie-key-...`，只显示这一次，马上记下来。下面用 `<GATEWAY_KEY>` 代替它。
+屏幕上会显示一串 `sk-magpie-key-...`，**只显示这一次**，马上记下来。下面用 `<GATEWAY_KEY>` 代替它。
 
 ### 4. 把这把密钥锁到 DeepSeek
 
@@ -59,11 +75,15 @@ magpie gateway-key add remote-machines
 magpie models
 ```
 
-记下 DeepSeek 模型的完整名字，比如 `deepseek/...` 或 `auto/deepseek-v4.1-flash`，然后限制这把密钥只能调用这些模型：
+找到 DeepSeek 那几行的完整名字（格式是 `供应商/模型`，比如 `deepseek/deepseek-chat`，也可能是聚合组 `auto/deepseek-v4.1-flash`）。
+
+然后限制这把密钥只能调用这些模型：
 
 ```powershell
-magpie gateway-key models <密钥ID> <模型名1> <模型名2>
+magpie gateway-key models <密钥ID> deepseek/*
 ```
+
+`<密钥ID>` 用 `magpie gateway-key list` 查看。`deepseek/*` 表示 DeepSeek 这个供应商下的所有模型；想精确到某一个就写全名，比如 `deepseek/deepseek-chat`。可以一次写多个，用空格隔开。
 
 需要限速时可以再加：
 
@@ -71,11 +91,15 @@ magpie gateway-key models <密钥ID> <模型名1> <模型名2>
 magpie gateway-key limit <密钥ID> <每秒请求数>
 ```
 
-密钥 ID 用 `magpie gateway-key list` 查看。
-
 ### 5. 装 Bun，启动隧道
 
-装 Bun 之后，解压 `magpie-remote-gateway-main.zip`，在解压出来的目录里执行：
+到 `https://bun.sh` 装 Bun，装完确认：
+
+```powershell
+bun --version
+```
+
+解压 `magpie-remote-gateway-main.zip`，在解压出来的目录里执行：
 
 ```powershell
 bun add @opentunnel/client
@@ -126,12 +150,14 @@ curl.exe -s -H "Authorization: Bearer <GATEWAY_KEY>" https://<路由名>.<隧道
 再发一条真实对话确认：
 
 ```powershell
-curl.exe -s https://<路由名>.<隧道域名>/v1/chat/completions -H "Authorization: Bearer <GATEWAY_KEY>" -H "Content-Type: application/json" -d "{\"model\":\"<模型名>\",\"messages\":[{\"role\":\"user\",\"content\":\"回复一个字：通\"}],\"max_tokens\":16}"
+curl.exe -s https://<路由名>.<隧道域名>/v1/chat/completions -H "Authorization: Bearer <GATEWAY_KEY>" -H "Content-Type: application/json" -d "{\"model\":\"auto/deepseek-v4.1-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"回复一个字：通\"}],\"max_tokens\":16}"
 ```
 
 ### 8. 把地址和密钥交给使用者
 
 把 `status.json` 里的 `url` 加上 `/v1`，和 `<GATEWAY_KEY>` 一起私下发给对方。不要贴到公开仓库或群聊。
+
+详细的「主机要做什么、怎么撤销」，看 `06-主机怎么发路由.md`。
 
 ## 下一步
 
