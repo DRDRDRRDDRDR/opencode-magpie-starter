@@ -34,11 +34,11 @@
 | 文件 | 是什么 | 谁需要 | 大小 |
 | --- | --- | --- | --- |
 | `opencode-desktop-win-x64.exe` | OpenCode Desktop 官方安装包，v2.6.6，Windows 64 位 | 所有人 | 约 161 MB |
-| `magpie-windows-amd64.exe` | Magpie 本体官方安装包，v0.1.6900，Windows 64 位 | 自己当路由主机的人 | 约 111 MB |
+| `magpie-windows-amd64.exe` | Magpie 本体官方安装包，v0.1.6906，Windows 64 位 | 自己当路由主机的人 | 约 111 MB |
 | `magpie-remote-gateway-main.zip` | 把本机 Magpie 通过 OpenTunnel 共享出去的路由脚本包 | 自己当路由主机的人 | 约 8 KB |
 | `opencode-magpie-starter-tutorial.zip` | 这套教程和配置模板的压缩包 | 所有人 | 约 22 KB |
 
-前两个是安装包，从官方 Release 原样转发，没有改动：OpenCode 来自 `anomalyco/opencode` 的 v2.6.6，Magpie 来自 `yetone/magpie-releases` 的 v0.1.6900。校验值在 Release 说明里。
+前两个是安装包，从官方 Release 原样转发，没有改动：OpenCode 来自 `anomalyco/opencode` 的 v2.6.6，Magpie 来自 `yetone/magpie-releases` 的 v0.1.6906。校验值在 Release 说明里。
 
 > 新人只用得着 `opencode-desktop-win-x64.exe` 和这套教程。另外两个先放着，等你要自己搭路由再装。
 
