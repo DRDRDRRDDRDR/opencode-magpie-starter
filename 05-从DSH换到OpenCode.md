@@ -6,17 +6,17 @@
 
 - **DSH**：围着 DeepSeek 做的助手，账号、模型、规则都在 DSH 里。
 - **OpenCode**：一个通用的 AI 编程助手外壳，模型通过「供应商」接进来。
-- **Magpie + 路由**：作者把模型入口收成一个，OpenCode 只连这一个入口。入口后面还是 DeepSeek，所以用起来和 DSH 差不多。
+- **Magpie**：装在你本机的小网关，把你自己申请的 DeepSeek Key 接进来。OpenCode 只连本机的 Magpie。
 
-对你来说最重要的变化只有一个：**不用再在软件里登录 DeepSeek 账号**，模型是配置里写好的，打开就能用。
+对你来说最重要的变化只有一个：**不用在软件里登录 DeepSeek 账号**，Key 是填进 Magpie 的，OpenCode 打开就能用。
 
 ## 概念对照表
 
 | DSH 里的东西 | OpenCode 里对应什么 |
 | --- | --- |
 | DSH 桌面 / 命令行 | OpenCode Desktop（一个窗口） |
-| DSH 里选的模型 | 模型选择器里的 `magpie-remote/auto/deepseek-v4.1-flash` |
-| DSH 账号 / API Key | 不用管，路由主机那边配好了；你只需要配置文件里的路由地址和网关密钥 |
+| DSH 里选的模型 | 模型选择器里的 `magpie/deepseek/...` 这种 |
+| DSH 账号 / API Key | 自己去 DeepSeek 官网申请，填进本机 Magpie；OpenCode 配置里填的 `magpie` 只是占位 |
 | DSH 的全局规则 / 记忆 | `C:\Users\<你的用户名>\.config\opencode\AGENTS.md`（OpenCode 每次自动加载） |
 | 项目里的说明文件 | 项目根目录放一个 `AGENTS.md`，进这个文件夹时自动加载 |
 | DSH 的会话 | OpenCode 左侧的会话列表 |
@@ -36,7 +36,7 @@
 3. **说需求**：直接打字，比如「看看这个项目是干什么的」「把这个报错修了」「给这个函数加注释」。
 4. **看它干活**：它会读文件、改文件、跑命令。涉及改文件或跑命令时会先征求你的同意，你可以点允许，也可以拒绝。
 5. **看改了什么**：会话里会列出它改了哪些文件，点进去能看改动。
-6. **换模型**：一般不用换，默认就是 `magpie-remote/auto/deepseek-v4.1-flash`。想确认当前模型，看输入框附近的模型名。
+6. **换模型**：一般不用换，默认就是你填的 DeepSeek。想确认当前模型，看输入框附近的模型名。
 
 ## 原来 DSH 的规则怎么搬过来
 

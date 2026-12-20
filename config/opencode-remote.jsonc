@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // 进阶：连别人共享出来的远程路由。地址和密钥找那个人要。
+  // <ROUTE_URL> 填完整地址，例如 https://xxxx.opentunnel.xyz，不要带 /v1
+  // <GATEWAY_KEY> 填 sk-magpie-key-...
+  // <MODEL> 填对方告诉你的模型名
+  "model": "magpie-remote/<MODEL>",
+
+  "providers": {
+    "magpie-remote": {
+      "name": "magpie-remote",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "<ROUTE_URL>/v1",
+        "apiKey": "<GATEWAY_KEY>"
+      },
+      "discovery": { "format": "openai" }
+    }
+  },
+
+  "agents": {
+    "title": {
+      "model": "magpie-remote/<MODEL>"
+    }
+  }
+}
