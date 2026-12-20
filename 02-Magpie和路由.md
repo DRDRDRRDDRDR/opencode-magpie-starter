@@ -93,7 +93,14 @@ magpie gateway-key limit <密钥ID> <每秒请求数>
 
 ### 5. 装 Bun，启动隧道
 
-到 `https://bun.sh` 装 Bun，装完确认：
+到 `https://bun.sh` 装 Bun。在 PowerShell 里先落盘再跑：
+
+```powershell
+curl.exe -fsSL https://bun.sh/install.ps1 -o "$env:TEMP\bun-install.ps1"
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\bun-install.ps1"
+```
+
+装完新开一个 PowerShell 窗口确认：
 
 ```powershell
 bun --version
