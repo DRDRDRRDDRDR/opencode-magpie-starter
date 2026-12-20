@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // 默认模型：锁死到 magpie-remote 这条路由上的 DeepSeek
+  "model": "magpie-remote/auto/deepseek-v4.1-flash",
+
+  "providers": {
+    "magpie-remote": {
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://<ROUTE_URL>/v1",
+        "apiKey": "<GATEWAY_KEY>"
+      },
+      // 从网关的 /v1/models 自动发现模型
+      "discovery": { "format": "openai" }
+    }
+  },
+
+  // 会话标题这类辅助任务也走同一个入口，避免跑到别家模型
+  "agents": {
+    "title": {
+      "model": "magpie-remote/auto/deepseek-v4.1-flash"
+    }
+  }
+}
