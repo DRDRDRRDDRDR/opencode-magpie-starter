@@ -147,11 +147,23 @@ curl.exe -s -o NUL -w "%{http_code}\n" https://<路由名>.<隧道域名>/v1/mod
 curl.exe -s -H "Authorization: Bearer <GATEWAY_KEY>" https://<路由名>.<隧道域名>/v1/models
 ```
 
-再发一条真实对话确认：
+再发一条真实对话确认（PowerShell 写法，避免 curl 在 PowerShell 里的引号坑）：
 
 ```powershell
-curl.exe -s https://<路由名>.<隧道域名>/v1/chat/completions -H "Authorization: Bearer <GATEWAY_KEY>" -H "Content-Type: application/json" -d "{\"model\":\"auto/deepseek-v4.1-flash\",\"messages\":[{\"role\":\"user\",\"content\":\"回复一个字：通\"}],\"max_tokens\":16}"
+$body = @{
+  model      = "auto/deepseek-v4.1-flash"
+  messages   = @(@{ role = "user"; content = "Reply with one word: pong" })
+  max_tokens = 256
+} | ConvertTo-Json -Depth 5
+
+Invoke-RestMethod -Uri "https://<路由名>.<隧道域名>/v1/chat/completions" `
+  -Method Post `
+  -Headers @{ Authorization = "Bearer <GATEWAY_KEY>" } `
+  -ContentType "application/json" `
+  -Body $body
 ```
+
+返回里的 `choices[0].message.content` 应该是 `pong`。
 
 ### 8. 把地址和密钥交给使用者
 
