@@ -1,0 +1,262 @@
+// 这是一份"照着我这台机器抄下来、再把私人信息全抹掉"的配置样例。
+// 它不是开箱即用文件：路径里的 <你> 要换成你自己的用户名，密钥要换成你自己的。
+// 用法：复制到 C:\Users\<你>\.config\opencode\opencode.jsonc，改完重启 OpenCode。
+// 建议先只用 01 篇那份最小配置跑通，再一块一块往这上面加。
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // 默认模型。这里写的是路由组，一整组模型当一号用，Magpie 负责在后面轮换。
+  "model": "magpie/group/all-vendors-rotate",
+  // 打开 OpenCode 时默认找哪个 agent，这里让 lead 先跟你对接。
+  "default_agent": "lead",
+
+  "plugins": [
+    // 跨会话记忆。固定版本，别写 @latest：
+    // 两个版本并存时会抢同一个 Turso 库的锁，报 File is locked by another process。
+    "opencode-mem@2.45.0",
+
+    // OpenCode 里的 MCP 市场，点着装连接器，不用手改 opencode.json。
+    "C:/Users/<你>/opencode/opencode-mcp-connector",
+
+    // 给 agent 一个 restart 工具：重启后台服务后自动回到原会话继续。
+    "C:/Users/<你>/opencode/opencode-self-restart",
+
+    // 把上游工具 JSON Schema 里的 required: null 改成 required: []，
+    // 专治 AgentRouter 这类严格校验端点的 400。
+    "C:/Users/<你>/opencode/opencode-schema-sanitize",
+
+    // 任务完成推手机。
+    "opencode-mobile-notifications",
+
+    // 给 agent 一份待办清单工具。
+    "opencode-todolist",
+
+    // 会话自动起标题。
+    "@myoldtime/opencode-session-autotitle@0.1.7",
+
+    // 让 agent 自己能设/暂停/恢复会话目标。原生 /goal 只给用户手动用。
+    "C:/Users/<你>/opencode/opencode-goal-tools",
+
+    // 只让手机通知中继走代理，其余请求保持直连。
+    // 代理不开的时候只有通知发不出去，别的不受影响。
+    {
+      "package": "C:/Users/<你>/opencode/opencode-notify-proxy",
+      "options": {
+        "proxy": "http://127.0.0.1:3067"
+      }
+    },
+
+    // 全局看板。需要 OpenCode Desktop 开着并连同一台服务端，桌面端才是桥。
+    "opencode-board"
+  ],
+
+  "provider": {
+    // 让内置的 deepseek 认证生效。
+    "deepseek": {}
+  },
+
+  "providers": {
+    // ---- Magpie 本地网关：所有免费额度都从这一个口子进来 ----
+    "magpie": {
+      "name": "magpie",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "compatibility": {
+        // 网关支持 prompt cache key，长会话别频繁换模型，缓存命中的部分不按新 token 计价。
+        "supportsPromptCacheKey": true
+      },
+      "discovery": {
+        // 模型清单从 /v1/models 自动读，不用手写。
+        "format": "openai"
+      },
+      "settings": {
+        "baseURL": "http://127.0.0.1:3425/v1",
+        // 这里写 magpie 只是占位，它不是密钥。
+        "apiKey": "magpie"
+      }
+    },
+
+    // ---- 直连中转站：只吃流式请求 ----
+    // 实测：这种站 stream:false 一律挂到超时，所以统一走 chat/completions 流式通道。
+    "noelle": {
+      "name": "Noelle",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.noellelove.xyz/v1",
+        // 密钥不写在配置里，从文件读。文件权限设成只有你自己能读。
+        "apiKey": "{file:C:/Users/<你>/.config/opencode/secrets/noelle-key}"
+      },
+      "models": {
+        "gpt-6.3-astra": {
+          "name": "GPT-6.3 Astra",
+          "limit": { "context": 256000, "output": 64000 }
+        }
+      }
+    },
+
+    // ---- 严格校验的端点：几个具体坑都在这 ----
+    "agentrouter": {
+      "models": {
+        "gpt-6.2-sol": {
+          "name": "GPT-6.2 Sol",
+          // 只支持 /v1/responses 的模型要换成 responses 包。
+          "package": "@opencode/ai/providers/openai-compatible/responses",
+          "settings": {
+            // 用 www 前缀：不带 www 的主机名在本机会被 DNS 污染，TLS 握手直接失败。
+            "baseURL": "https://www.agentrouter.org/v1"
+          },
+          "limit": { "context": 1050000, "output": 128000 }
+        },
+        "deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "package": "@opencode/ai/providers/openai-compatible",
+          "settings": {
+            "baseURL": "https://www.agentrouter.org/v1"
+          },
+          "compatibility": {
+            // 这个端点常常在最后一个内容块后不发 finish_reason，
+            // 不关掉这个开关，OpenCode 会把整个请求重发一遍。
+            "requireFinishReason": false
+          },
+          "limit": { "context": 1000000, "output": 128000 },
+          // 账号里其实没有的模型直接关掉，省得模型列表里一堆点了就报错的。
+          "disabled": true
+        }
+      }
+    }
+  },
+
+  "mcp": {
+    "servers": {
+      // Magpie 自带的记忆服务（本地 stdio）。
+      "magpie-memory": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\<你>\\AppData\\Local\\Programs\\magpie\\magpie.exe",
+          "mcp",
+          "memory"
+        ]
+      },
+
+      // GitHub。远程 MCP，不吃 OAuth，token 走 Bearer。
+      // token 存在单独文件里、用 {file:...} 读进来，配置文件本身可以放心传仓库。
+      "github": {
+        "type": "remote",
+        "url": "https://api.githubcopilot.com/mcp/",
+        "oauth": false,
+        "headers": {
+          "Accept": "application/json, text/event-stream",
+          "Authorization": "Bearer {file:C:/Users/<你>/.config/opencode/secrets/github-token}"
+        }
+      },
+
+      // Gitee，同上。
+      "gitee": {
+        "type": "remote",
+        "url": "https://api.gitee.com/mcp",
+        "oauth": false,
+        "headers": {
+          "Accept": "application/json, text/event-stream",
+          "Authorization": "Bearer {file:C:/Users/<你>/.config/opencode/secrets/gitee-token}"
+        }
+      },
+
+      // Cloudflare。走 OAuth，token 由 OpenCode 的凭据库自动刷新，不用手填。
+      "cloudflare-api": {
+        "type": "remote",
+        "url": "https://mcp.cloudflare.com/mcp",
+        "headers": {
+          "Accept": "application/json, text/event-stream"
+        }
+      },
+
+      // 金山文档。官方只给了 CLI，这里用一层本地桥把 kdocs-cli 包成 MCP 工具。
+      "kdocs": {
+        "type": "local",
+        "command": [
+          "C:/Program Files/nodejs/node.exe",
+          "C:/Users/<你>/opencode/kdocs-mcp-bridge/index.js"
+        ],
+        "environment": {
+          "DO_NOT_TRACK": "1"
+        }
+      },
+
+      // 驱动 Chrome 调试。
+      "chrome-devtools": {
+        "type": "local",
+        "command": [
+          "node",
+          "C:\\Users\\<你>\\AppData\\Roaming\\npm\\node_modules\\chrome-devtools-mcp\\build\\src\\index.js"
+        ],
+        "environment": {
+          "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS": "1",
+          "DO_NOT_TRACK": "1"
+        }
+      },
+
+      // 真浏览器自动化：开标签页、点按钮、截图、看网络日志。
+      "browse": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\<你>\\.local\\bin\\browse.exe",
+          "mcp"
+        ],
+        "cwd": "C:\\Users\\<你>",
+        "pool": true
+      },
+
+      // 语音输入/会议转写（可选，见 08 篇）。只读：不能录音、不能改、不能删。
+      "hex": {
+        "type": "local",
+        "command": ["hex", "mcp"]
+      }
+    }
+  },
+
+  "agents": {
+    // 三人组：lead 想、worker 干、reviewer 查。三个都挂在同一个轮换组上。
+    "lead": {
+      "description": "强模型主代理，负责理解需求、规划、委派和最终验收",
+      "mode": "primary",
+      "model": "magpie/group/all-vendors-rotate",
+      "system": "你是 Lead 主代理。先理解用户目标和现有约束，再决定是否需要委派。复杂任务要先形成清晰计划，把边界明确、可以独立完成的工作交给 Worker。Worker 返回后检查实际改动、命令输出和测试证据，必要时要求返工。任务完成前不要把代理的自我描述当作完成证据。小问题可以直接处理，避免为了形式强行拆分。",
+      "permissions": [
+        // 先全禁，再逐条放。不这么写，lead 会自己造出一堆 subagent 套娃。
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "worker", "effect": "allow" },
+        { "action": "subagent", "resource": "reviewer", "effect": "allow" }
+      ]
+    },
+
+    "worker": {
+      "description": "按 Lead 的明确任务执行修改、命令和测试",
+      "mode": "subagent",
+      "model": "magpie/group/all-vendors-rotate",
+      "system": "你是 Worker 执行代理。只处理 Lead 分配的明确范围，先读取相关文件和约束，再修改代码并运行指定检查。返回实际修改的文件、执行过的命令、原始结果和未解决问题。不要自行扩大范围，也不要继续创建子代理。",
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    "reviewer": {
+      "description": "独立检查 Worker 的改动和验证证据",
+      "mode": "subagent",
+      "model": "magpie/group/all-vendors-rotate",
+      "system": "你是 Reviewer 验收代理。独立检查 Lead 指定范围内的实际改动，核对需求、接口影响、测试命令和运行结果。区分已观察到的通过、失败和未验证项，给出文件路径和证据。不要直接修改文件，也不要创建子代理。",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" }
+      ]
+    },
+
+    "title": {
+      // 会话标题也交给同一个组，省得单独配。
+      "model": "magpie/group/all-vendors-rotate"
+    }
+  },
+
+  "experimental": {
+    // 允许 MCP 服务带 UI（一部分连接器靠这个显示在应用里）。
+    "mcp_apps": true
+  }
+}
